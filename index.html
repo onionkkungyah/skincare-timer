@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e4f1fa">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Skincare Timer">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Skincare Timer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap">
+<style>
+/* VOICE: cute, calm handheld-game timer — pastel blue pixel art, one glance says "move now".
+   IDEA: an 8-bit essence bottle that fills with water as the 5-minute routine progresses.
+   PICTURE: the pixel dropper bottle with drops, plus a segmented 6/18/6 bar under it.
+   COLOUR and TYPE: sky-mist ground, pixel blue ink, soft blue shadows; Silkscreen for title and digits, Galmuri11 for Korean.
+   LAYOUT: one column — title, zone boxes, big clock, bottle, bar, buttons, then the settings box. */
+@font-face{font-family:Galmuri11;src:url(Galmuri11.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Galmuri11;src:url(Galmuri11-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:light dark;
+--bg1:light-dark(#e4f1fa,#0d1f2e);--bg2:light-dark(#eef7f5,#0f2a33);
+--ink:light-dark(#3f7cb4,#8cc8ef);--ink2:light-dark(#2f6596,#d3eafb);--soft:light-dark(#5a88ae,#9fc0d9);
+--sh:light-dark(#c3dcef,#1d4361);--bsh:light-dark(#b4d1e8,#071420);--card:light-dark(#f7fbff,#14324a);
+--line:light-dark(#5b93c4,#5b93c4);--fill:light-dark(#7db6e3,#2f78b3);--done:light-dark(#d6e8f6,#1c4260);--empty:light-dark(#cfe3f3,#1d3a52);
+--bulb:light-dark(#a9cff0,#5b93c4);--glass:light-dark(#f7fbff,#183a54);--hl:light-dark(#ffffff,#cfe7fa);
+--w:light-dark(#8cc8ef,#3f90cc);--W:light-dark(#5aa6dc,#2a6ea6);--flash:light-dark(#9fd2f3,#2d6d9e);--zflash:light-dark(#3f7cb4,#8cc8ef)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg1)}
+body{margin:0;min-height:100vh;color:var(--ink2);font:400 16px/1.5 Galmuri11,"Apple SD Gothic Neo",sans-serif;overflow-x:clip;
+background:linear-gradient(var(--bg1),var(--bg2));
+padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:var(--flash);opacity:0;transition:opacity .2s steps(2)}
+body.flash::after{opacity:.45}body.zflash::after{opacity:.6;background:var(--zflash)}
+main{max-width:420px;margin:0 auto;padding:28px 18px 44px;display:flex;flex-direction:column;align-items:center;gap:16px}
+.px{font-family:Silkscreen,Galmuri11,monospace}
+h1{margin:0;font:400 clamp(26px,8.5vw,36px)/1.15 Silkscreen,monospace;color:var(--ink);letter-spacing:3px;text-shadow:3px 3px 0 var(--sh);text-align:center;text-wrap:balance}
+.zones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.zb{border:3px solid var(--line);border-radius:8px;background:var(--card);padding:6px 4px;text-align:center;color:var(--ink2)}
+.zb small{display:block;font:700 12px Galmuri11,sans-serif}
+.zb strong{font:400 18px Silkscreen,monospace;white-space:nowrap}
+.zb.on{background:var(--line);color:#fff}
+.zb.done{background:var(--done)}
+.clock{text-align:center}
+.cap{font:700 12px Galmuri11,sans-serif;color:var(--ink);min-height:18px}
+.cap.alert{color:#fff;background:var(--ink);display:inline-block;padding:2px 8px;border-radius:4px}
+.big{font:400 clamp(56px,19vw,76px)/1 Silkscreen,monospace;color:var(--ink);text-shadow:4px 4px 0 var(--sh);font-variant-numeric:tabular-nums;margin-top:4px}
+.sub{font:400 12px Galmuri11,sans-serif;color:var(--soft);margin-top:8px}
+.sub b{font:700 12px Galmuri11,sans-serif;color:var(--ink2);white-space:nowrap}
+#art{width:196px;height:150px;shape-rendering:crispEdges;overflow:visible}
+.o{fill:var(--ink)}.r{fill:var(--bulb)}.c{fill:var(--line)}.g{fill:var(--glass)}.h{fill:var(--hl)}.w{fill:var(--w)}.W{fill:var(--W)}.s{fill:var(--sh)}
+.hop{animation:hop .5s steps(2)}
+@keyframes hop{50%{transform:translateY(-8px)}}
+#bar{display:flex;gap:6px;width:100%;justify-content:center}
+#bar div{display:flex;gap:2px;flex:var(--n) 1 0}
+#bar span{flex:1;height:14px;background:var(--empty)}
+#bar span.d{background:var(--ink)}#bar span.cur{background:var(--fill)}
+.btns{display:grid;grid-template-columns:2fr 1fr;gap:12px;width:100%;margin-top:4px}
+button{font:700 16px Galmuri11,sans-serif;color:var(--ink);background:var(--card);border:3px solid var(--line);border-radius:8px;
+box-shadow:4px 4px 0 var(--bsh);min-height:52px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--bsh)}
+button:focus-visible,input:focus-visible{outline:3px dashed var(--ink);outline-offset:3px}
+button:disabled{opacity:.4;cursor:default;transform:none}
+#go{background:var(--fill);border-color:var(--ink);color:#fff;font-size:20px;letter-spacing:1px}
+#go.pause{background:var(--ink2);border-color:var(--ink2);color:var(--bg1)}
+.set{width:100%;border:3px solid var(--line);border-radius:10px;background:var(--card);padding:14px 14px 16px;margin-top:8px;box-shadow:4px 4px 0 var(--bsh)}
+.set h2{margin:0 0 4px;font:700 16px Galmuri11,sans-serif;color:var(--ink);display:flex;justify-content:space-between;align-items:center}
+.set h2 button{min-height:36px;font-size:12px;padding:0 10px;box-shadow:2px 2px 0 var(--bsh);border-width:2px}
+.lock{display:none;font-size:12px;color:var(--soft);margin:0 0 4px}.locked .lock{display:block}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:54px;border-top:2px dashed var(--empty)}
+.row>span{font:700 16px Galmuri11,sans-serif}
+.step{display:flex;align-items:center;gap:8px}
+.step button{width:44px;min-height:44px;padding:0;font:400 20px Silkscreen,monospace;box-shadow:2px 2px 0 var(--bsh);border-width:2px}
+.step output{min-width:56px;text-align:center;font:400 20px Silkscreen,monospace;color:var(--ink2);white-space:nowrap}
+.step output small{font:400 12px Galmuri11,sans-serif;color:var(--soft);margin-left:2px}
+.presets{display:flex;gap:8px;flex-wrap:wrap;padding:0 0 10px}
+.presets button{min-height:36px;padding:0 12px;font:400 14px Silkscreen,monospace;box-shadow:2px 2px 0 var(--bsh);border-width:2px}
+.presets button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tog{display:flex;justify-content:space-between;align-items:center;min-height:50px;border-top:2px dashed var(--empty);font:700 16px Galmuri11,sans-serif;cursor:pointer}
+.tog input{appearance:none;-webkit-appearance:none;width:26px;height:26px;margin:0;border:3px solid var(--line);border-radius:4px;background:var(--card);cursor:pointer;position:relative}
+.tog input:checked{background:var(--ink);border-color:var(--ink)}
+.tog input:checked::after{content:"";position:absolute;inset:4px;background:#fff;box-shadow:inset 0 0 0 3px var(--ink)}
+.tog input:disabled{opacity:.4}
+.tests{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.tests button{min-height:44px;font-size:14px;box-shadow:2px 2px 0 var(--bsh);border-width:2px}
+.note{font:400 12px/1.7 Galmuri11,sans-serif;color:var(--soft);margin:14px 0 0}
+@media (prefers-reduced-motion:reduce){.hop{animation:none}body::after{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Skincare Timer</h1>
+
+  <div class="zones" id="zones"></div>
+
+  <div class="clock" aria-live="polite">
+    <div class="cap" id="cap">시작을 눌러주세요</div>
+    <div class="big" id="big">00:10</div>
+    <div class="sub">남은 시간 <b id="rem">5:00</b> · 남은 이동 <b id="left">29</b></div>
+  </div>
+
+  <svg id="art" viewBox="0 0 196 150" role="img" aria-label="진행할수록 물이 차오르는 픽셀 에센스 병">
+    <g id="bottle"></g><g id="d1"></g><g id="d2"></g><g id="sp"></g>
+  </svg>
+
+  <div id="bar" aria-hidden="true"></div>
+
+  <div class="btns">
+    <button id="go" type="button">▶ 시작</button>
+    <button id="reset" type="button">처음으로</button>
+  </div>
+
+  <section class="set" id="setbox">
+    <h2>설정 <button type="button" id="def">기본값으로</button></h2>
+    <p class="lock">측정 중에는 '처음으로'를 누른 뒤 바꿀 수 있어요.</p>
+    <div class="row"><span>이동 간격</span><div class="step" data-k="iv"></div></div>
+    <div class="presets" id="presets"></div>
+    <div class="row"><span>목</span><div class="step" data-k="z0"></div></div>
+    <div class="row"><span>얼굴</span><div class="step" data-k="z1"></div></div>
+    <div class="row"><span>이마</span><div class="step" data-k="z2"></div></div>
+    <label class="tog">시작 전 3초 준비<input id="prep" type="checkbox"></label>
+    <label class="tog">이동 3초 전 예고음<input id="warn" type="checkbox"></label>
+    <label class="tog">소리<input id="snd" type="checkbox"></label>
+    <label class="tog">진동 (안드로이드)<input id="vib" type="checkbox"></label>
+    <div class="tests">
+      <button type="button" data-t="0">이동음 듣기</button>
+      <button type="button" data-t="1">부위 전환음 듣기</button>
+    </div>
+    <p class="note">바꾼 설정은 이 기기에 저장돼요. 측정 중에는 화면을 켜 두세요. 아이폰은 무음 모드에서 소리가 나지 않고 진동을 지원하지 않아요.</p>
+  </section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const ZN=['목','얼굴','이마'];
+const DEF={iv:10,z:[6,18,6],prep:true,warn:false,snd:true,vib:true};
+const LIM={iv:[3,120],z:[1,100]};
+const cfg=JSON.parse(JSON.stringify(DEF));
+try{const s=JSON.parse(localStorage.getItem('nhind')||localStorage.getItem('skinTimer3')||'{}');Object.assign(cfg,s);if(!Array.isArray(cfg.z)||cfg.z.length!==3)cfg.z=DEF.z.slice()}catch(e){}
+const save=()=>{try{localStorage.setItem('nhind',JSON.stringify(cfg))}catch(e){}};
+
+let ctx=null,master=null,nodes=[],t0=0,state='idle',lastSeg=-1,raf=0,lock=null,flashT=0,alertUntil=0,lastLevel=-1;
+
+const N=()=>cfg.z[0]+cfg.z[1]+cfg.z[2];
+const starts=()=>[0,cfg.z[0],cfg.z[0]+cfg.z[1]];
+const mmss=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function zoneOf(seg){const st=starts();const z=seg>=st[2]?2:seg>=st[1]?1:0;return{z,i:seg-st[z]+1}}
+
+/* ---------- pixel art ---------- */
+const TOP=["....oooooo....","...orrrrrro...","...orrhrrro...","...orrrrrro...","..oooooooooo..","..occcccccco..",".oooooooooooo."];
+const DROP=["..o..",".owo.","owwwo","owhwo",".ooo."];
+const SPARK=[".o.","ooo",".o."];
+const px=(m,x0,y0,s,cls)=>{let h='';m.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch!=='.')h+=`<rect x="${x0+x*s}" y="${y0+y*s}" width="${s}" height="${s}" class="${cls||ch}"/>`}));return h};
+function drawBottle(level){
+  if(level===lastLevel)return;lastLevel=level;
+  const rows=TOP.slice();
+  for(let j=0;j<9;j++){
+    const wet=j>=9-level,last=j===8;
+    rows.push(!wet?".oghggggggggo.":last?".oWwwwwwwwwWo.":j===9-level?".ohwwwwwwwwwo.":".owwwwwwwwwwo.");
+  }
+  rows.push("..oooooooooo..");
+  $('bottle').innerHTML=px(rows,56,30,6);
+}
+$('d1').innerHTML=px(DROP,20,62,6);
+$('d2').innerHTML=px(DROP,150,92,5);
+$('sp').innerHTML=px(SPARK,160,24,4,'w')+px(SPARK,28,18,4,'s');
+function hop(){for(const id of['d1','d2']){const g=$(id);g.classList.remove('hop');void g.getBoundingClientRect();g.classList.add('hop')}}
+
+/* ---------- zone boxes and bar ---------- */
+function drawZones(cur,count){
+  $('zones').innerHTML=ZN.map((n,z)=>{
+    const cls=z===cur?'on':(cur===3||cur>z)?'done':'';
+    return `<div class="zb ${cls}"><small>${n}</small><strong>${count[z]}/${cfg.z[z]}</strong></div>`;
+  }).join('');
+}
+function buildBar(){
+  let k=0;
+  $('bar').innerHTML=cfg.z.map(n=>{let s='';for(let i=0;i<n;i++,k++)s+=`<span data-i="${k}"></span>`;return `<div style="--n:${n}">${s}</div>`}).join('');
+}
+function paintBar(cur){
+  document.querySelectorAll('#bar span').forEach(s=>{const i=+s.dataset.i;s.className=i<cur?'d':i===cur?'cur':''});
+}
+
+/* ---------- settings ---------- */
+const getV=k=>k==='iv'?cfg.iv:cfg.z[+k[1]];
+const setV=(k,v)=>{const[a,b]=k==='iv'?LIM.iv:LIM.z;v=Math.min(b,Math.max(a,v));k==='iv'?cfg.iv=v:cfg.z[+k[1]]=v};
+document.querySelectorAll('.step').forEach(s=>{
+  const k=s.dataset.k;s.dataset.unit=k==='iv'?'초':'회';
+  s.innerHTML=`<button type="button" data-d="-1" aria-label="줄이기">-</button><output></output><button type="button" data-d="1" aria-label="늘리기">+</button>`;
+  s.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;setV(k,getV(k)+ +b.dataset.d);changed()});
+});
+$('presets').innerHTML=[6,8,10,15].map(v=>`<button type="button" data-v="${v}">${v}s</button>`).join('');
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;cfg.iv=+b.dataset.v;changed()});
+$('def').addEventListener('click',()=>{Object.assign(cfg,JSON.parse(JSON.stringify(DEF)));changed()});
+for(const k of['prep','warn','snd','vib'])$(k).addEventListener('change',()=>{
+  cfg[k]=$(k).checked;save();if(k==='snd'&&master)master.gain.value=cfg.snd?1:0;
+});
+function syncInputs(){
+  document.querySelectorAll('.step').forEach(s=>{const k=s.dataset.k,v=getV(k),[a,b]=k==='iv'?LIM.iv:LIM.z;
+    s.querySelector('output').innerHTML=`${v}<small>${s.dataset.unit}</small>`;
+    const bs=s.querySelectorAll('button');bs[0].dataset.min=v<=a?1:'';bs[1].dataset.max=v>=b?1:''});
+  document.querySelectorAll('#presets button').forEach(b=>b.classList.toggle('on',+b.dataset.v===cfg.iv));
+  for(const k of['prep','warn','snd','vib'])$(k).checked=cfg[k];
+  lockUI();
+}
+function changed(){save();syncInputs();if(state==='idle'||state==='done')reset()}
+function lockUI(){
+  const busy=state==='run'||state==='paused';
+  $('setbox').classList.toggle('locked',busy);
+  document.querySelectorAll('.step button').forEach(b=>b.disabled=busy||(b.dataset.d==='-1'?!!b.dataset.min:!!b.dataset.max));
+  document.querySelectorAll('#presets button,#def').forEach(b=>b.disabled=busy);
+  for(const id of['prep','warn'])$(id).disabled=busy;
+}
+
+/* ---------- views ---------- */
+function setCap(t,alert){const c=$('cap');c.className=alert?'cap alert':'cap';c.textContent=t}
+function idleView(){
+  setCap('시작을 눌러주세요');$('big').textContent=mmss(cfg.iv);
+  $('left').textContent=Math.max(0,N()-1);$('rem').textContent=fmt(cfg.iv*N());
+  drawZones(-1,[0,0,0]);buildBar();paintBar(-1);lastLevel=-1;drawBottle(0);
+}
+
+/* ---------- sound ---------- */
+function audio(){
+  if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();master=ctx.createGain();master.connect(ctx.destination)}
+  master.gain.value=cfg.snd?1:0;
+  if(ctx.state!=='running')ctx.resume();
+}
+function tone(at,f,d,v,type){
+  const o=ctx.createOscillator(),g=ctx.createGain();
+  o.type=type||'sine';o.frequency.value=f;
+  g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v,at+.012);
+  g.gain.exponentialRampToValueAtTime(.0001,at+d);
+  o.connect(g);g.connect(master);o.start(at);o.stop(at+d+.05);nodes.push(o);
+}
+const moveSound=t=>{tone(t,880,.2,.55);tone(t+.16,1320,.4,.55)};
+const zoneSound=t=>{[523,659,784,1046].forEach((f,k)=>tone(t+k*.13,f,k===3?.7:.3,.5,'triangle'))};
+const tick=t=>tone(t,660,.09,.3);
+const endSound=t=>{tone(t,784,.25,.5);tone(t+.22,988,.25,.5);tone(t+.44,1175,.9,.55)};
+function schedule(){
+  const iv=cfg.iv,n=N(),p=cfg.prep?3:0,st=starts();
+  t0=ctx.currentTime+p+.05;
+  if(p)for(let k=3;k>=1;k--)tick(t0-k);
+  tone(t0,1046,.3,.45);
+  for(let i=1;i<=n;i++){
+    const t=t0+i*iv;
+    if(cfg.warn&&iv>4)for(let k=3;k>=1;k--)tick(t-k);
+    if(i===n)endSound(t);else if(i===st[1]||i===st[2])zoneSound(t);else moveSound(t);
+  }
+}
+function clearSound(){for(const o of nodes){try{o.stop(0)}catch(e){}}nodes=[]}
+
+/* ---------- feedback ---------- */
+function buzz(p){if(cfg.vib&&navigator.vibrate){try{navigator.vibrate(p)}catch(e){}}}
+function flash(cls,ms){const b=document.body;b.classList.remove('flash','zflash');void b.offsetWidth;b.classList.add(cls);clearTimeout(flashT);flashT=setTimeout(()=>b.classList.remove(cls),ms)}
+async function wake(on){
+  try{
+    if(on&&!lock&&navigator.wakeLock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}
+    if(!on&&lock){await lock.release();lock=null}
+  }catch(e){lock=null}
+}
+
+/* ---------- run ---------- */
+function loop(){
+  if(state!=='run')return;
+  const iv=cfg.iv,n=N(),e=ctx.currentTime-t0;
+  if(e<0){
+    setCap('준비! 목부터 시작해요');$('big').textContent=mmss(-e);
+  }else if(e>=n*iv){
+    finish();return;
+  }else{
+    const seg=Math.floor(e/iv),inSeg=e-seg*iv,{z,i}=zoneOf(seg);
+    if(seg!==lastSeg){
+      const zoneChange=lastSeg>=0&&zoneOf(lastSeg).z!==z;
+      if(zoneChange){buzz([250,120,250,120,450]);flash('zflash',600);hop();alertUntil=e+3}
+      else if(lastSeg>=0){buzz(250);flash('flash',300);hop();alertUntil=e+1.2}
+      else buzz(80);
+      lastSeg=seg;paintBar(seg);
+      drawZones(z,[0,1,2].map(k=>k<z?cfg.z[k]:k===z?i:0));
+      $('left').textContent=n-1-seg;
+    }
+    if(e<alertUntil&&i===1&&seg>0)setCap(`${ZN[z]}로 이동!`,true);
+    else if(e<alertUntil)setCap('이동!',true);
+    else setCap(`${ZN[z]} · 다음 이동까지`);
+    $('big').textContent=mmss(iv-inSeg);
+    $('rem').textContent=fmt(n*iv-e);
+    drawBottle(Math.round(9*e/(n*iv)));
+  }
+  raf=requestAnimationFrame(loop);
+}
+function finish(){
+  state='done';cancelAnimationFrame(raf);
+  buzz([300,150,300,150,500]);flash('flash',600);hop();
+  setCap('완료! 수고하셨어요',true);$('big').textContent='00:00';
+  drawZones(3,cfg.z.slice());paintBar(N());drawBottle(9);
+  $('left').textContent=0;$('rem').textContent='0:00';
+  setBtn();wake(false);
+}
+function setBtn(){
+  const go=$('go');
+  go.classList.toggle('pause',state==='run');
+  go.textContent=state==='run'?'II 일시정지':state==='paused'?'▶ 계속':state==='done'?'▶ 다시 시작':'▶ 시작';
+  lockUI();
+}
+function reset(){
+  cancelAnimationFrame(raf);
+  if(ctx){clearSound();if(ctx.state==='suspended')ctx.resume()}
+  state='idle';lastSeg=-1;alertUntil=0;wake(false);idleView();setBtn();
+}
+
+$('go').addEventListener('click',()=>{
+  try{audio()}catch(e){}
+  if(!ctx){setCap('이 브라우저는 지원되지 않아요');return}
+  if(state==='idle'||state==='done'){
+    reset();schedule();state='run';wake(true);loop();
+  }else if(state==='run'){
+    ctx.suspend();state='paused';cancelAnimationFrame(raf);setCap('일시정지됨');wake(false);
+  }else if(state==='paused'){
+    ctx.resume().then(()=>{state='run';wake(true);loop();setBtn()});return;
+  }
+  setBtn();
+});
+$('reset').addEventListener('click',reset);
+document.querySelectorAll('.tests button').forEach(b=>b.addEventListener('click',()=>{
+  const k=+b.dataset.t;
+  try{audio();master.gain.value=1;(k?zoneSound:moveSound)(ctx.currentTime+.05);
+    setTimeout(()=>{if(master)master.gain.value=cfg.snd?1:0},1400)}catch(e){}
+  k?(buzz([250,120,250,120,450]),flash('zflash',600)):(buzz(250),flash('flash',300));hop();
+}));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&state==='run')wake(true)});
+
+syncInputs();idleView();setBtn();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+}
+</script>
+</body>
+</html>
